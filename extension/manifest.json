@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Skrible Helper",
+  "version": "1.0.0",
+  "description": "AI powered drawing prediction assistant",
+
+  "host_permissions": [
+    "http://127.0.0.1/*"
+  ],
+
+  "background": {
+    "service_worker": "src/background.ts",
+    "type": "module"
+  },
+
+  "content_scripts": [
+    {
+      "matches": ["https://skribbl.io/*"],
+      "js": ["src/content.tsx"]
+    }
+  ]
+}
