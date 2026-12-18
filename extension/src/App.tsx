@@ -1,3 +1,11 @@
+import { useRef, useState, type PointerEvent } from "react";
+import {
+  clampPosition,
+  loadPosition,
+  savePosition,
+  type Position
+} from "./utils/position";
+
 interface Prediction {
   label: string;
   score: number;
@@ -16,9 +24,47 @@ function App({
   candidates,
   message
 }: AppProps) {
+  const [position, setPosition] = useState(loadPosition);
+  const dragOffset = useRef<Position | null>(null);
+
+  function startDrag(event: PointerEvent<HTMLDivElement>) {
+    dragOffset.current = {
+      x: event.clientX - position.x,
+      y: event.clientY - position.y
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function moveDrag(event: PointerEvent<HTMLDivElement>) {
+    if (!dragOffset.current) return;
+
+    setPosition(
+      clampPosition({
+        x: event.clientX - dragOffset.current.x,
+        y: event.clientY - dragOffset.current.y
+      })
+    );
+  }
+
+  function endDrag() {
+    if (!dragOffset.current) return;
+
+    dragOffset.current = null;
+    savePosition(position);
+  }
+
   return (
-    <div className="skrible-panel">
-      <div className="skrible-header">
+    <div
+      className="skrible-panel"
+      style={{ left: position.x, top: position.y }}
+    >
+      <div
+        className="skrible-header"
+        onPointerDown={startDrag}
+        onPointerMove={moveDrag}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+      >
         Skrible Helper
       </div>
 

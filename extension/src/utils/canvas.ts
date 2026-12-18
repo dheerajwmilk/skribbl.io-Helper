@@ -1,8 +1,9 @@
 const MIN_INK_PIXELS = 150;
+export const WARMUP_INK_PIXELS = 2000;
 
 export type CanvasCapture =
   | { blank: true }
-  | { blank: false; image: string };
+  | { blank: false; image: string; ink: number | null };
 
 function findCanvas(): HTMLCanvasElement | null {
   const canvases = Array.from(document.querySelectorAll("canvas"));
@@ -16,11 +17,11 @@ function findCanvas(): HTMLCanvasElement | null {
   )[0];
 }
 
-function isCanvasBlank(canvas: HTMLCanvasElement): boolean {
+function countInk(canvas: HTMLCanvasElement): number | null {
   const context = canvas.getContext("2d");
 
   if (!context) {
-    return false;
+    return null;
   }
 
   const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
@@ -32,14 +33,10 @@ function isCanvasBlank(canvas: HTMLCanvasElement): boolean {
 
     if (visible && dark) {
       ink++;
-
-      if (ink >= MIN_INK_PIXELS) {
-        return false;
-      }
     }
   }
 
-  return true;
+  return ink;
 }
 
 export function captureCanvas(): CanvasCapture | null {
@@ -50,11 +47,17 @@ export function captureCanvas(): CanvasCapture | null {
   }
 
   try {
-    if (isCanvasBlank(canvas)) {
+    const ink = countInk(canvas);
+
+    if (ink !== null && ink < MIN_INK_PIXELS) {
       return { blank: true };
     }
 
-    return { blank: false, image: canvas.toDataURL("image/png") };
+    return {
+      blank: false,
+      image: canvas.toDataURL("image/png"),
+      ink
+    };
   } catch (error) {
     console.error("Canvas capture failed:", error);
     return null;

@@ -3,15 +3,23 @@ export interface Prediction {
   score: number;
 }
 
-const NEW_WEIGHT = 0.5;
+const BASE_WEIGHT = 0.5;
+const CHANGE_BOOST = 1.5;
 const MIN_SCORE = 0.01;
 
 let history = new Map<string, number>();
 let lastLength = -1;
+let lastInk = 0;
 
 export function resetSmoothing() {
   history = new Map();
   lastLength = -1;
+  lastInk = 0;
+}
+
+function drawingChange(ink: number): number {
+  const biggest = Math.max(ink, lastInk, 1);
+  return Math.abs(ink - lastInk) / biggest;
 }
 
 function matchesPattern(label: string, pattern: string): boolean {
@@ -32,7 +40,8 @@ function matchesPattern(label: string, pattern: string): boolean {
 
 export function smooth(
   predictions: Prediction[],
-  pattern: string
+  pattern: string,
+  ink: number
 ): Prediction[] {
   if (pattern.length !== lastLength) {
     resetSmoothing();
@@ -40,6 +49,9 @@ export function smooth(
   }
 
   const fresh = new Map(predictions.map((p) => [p.label, p.score]));
+
+  const newWeight = Math.min(1, BASE_WEIGHT + CHANGE_BOOST * drawingChange(ink));
+  lastInk = ink;
 
   if (history.size === 0) {
     history = fresh;
@@ -53,8 +65,8 @@ export function smooth(
       }
 
       const score =
-        NEW_WEIGHT * (fresh.get(label) ?? 0) +
-        (1 - NEW_WEIGHT) * (history.get(label) ?? 0);
+        newWeight * (fresh.get(label) ?? 0) +
+        (1 - newWeight) * (history.get(label) ?? 0);
 
       if (score >= MIN_SCORE) {
         next.set(label, score);

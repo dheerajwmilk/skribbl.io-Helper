@@ -1,8 +1,6 @@
 .skrible-panel {
   --skrible-accent: #ef6086;
   position: fixed;
-  top: 100px;
-  right: 20px;
   width: 260px;
   padding: 20px;
   background: #111827;
@@ -20,6 +18,14 @@
   font-weight: 700;
   color: var(--skrible-accent);
   margin-bottom: 16px;
+  pointer-events: auto;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.skrible-header:active {
+  cursor: grabbing;
 }
 
 .skrible-pattern {
